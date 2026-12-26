@@ -32,11 +32,11 @@ Leave out the record itself, and every file whose `git hash-object` value matche
 **2. Review it.**
 
 - Changed operations: run the [question pass](question-pass.md) on each.
-- Callers of changed shared code: check only what the change alters for them. Do not review them again from the start.
+- Callers of changed shared code: search the whole source tree for every caller, then check only what the change alters for them. Do not review them again from the start. Report them on one line together, not one by one.
 - Shared resources that the change touches, such as a pool, lock, cache, table or queue: who else uses it, and do they now wait longer or get less?
 - Changes to configuration, schema or dependencies have no route of their own. Follow them to the operations that rely on them.
 
-If more than about 10 operations are affected, say so and use Standard mode for this round.
+If the change itself rewrites or adds more than about 10 operations, say so and use Standard mode for this round. Callers that are reached only through shared code do not count: a small change with many callers stays in this mode.
 
 **3. Recheck old findings.** Look again at each open finding whose code, callers or resources changed. The others stay open without a new check. Say "not rechecked".
 

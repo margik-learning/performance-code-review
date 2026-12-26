@@ -8,7 +8,7 @@ You get a short list of problems, most important first. Each one shows the line,
 
 > **One thing to know first:** it finds problems by *reading*. It does not run load tests. When only a measurement can give the answer, it says so and tells you which test to run.
 
-**Your route:** [try it](#step-1-try-it-in-2-minutes) → [meet the N+1 problem](#step-2-meet-the-n1-problem) → [review your own code](#step-3-review-your-own-code) → [run it after every agent round](#step-4-run-it-after-every-agent-round) → [know its limits](#step-5-know-what-it-cannot-do)
+**Your route:** [try it](#step-1-try-it-in-2-minutes) → [meet the N+1 problem](#step-2-meet-the-n1-problem) → [review your own code](#step-3-review-your-own-code) → [check only what changed](#step-4-check-only-the-code-that-changed) → [know its limits](#step-5-know-what-it-cannot-do)
 
 ---
 
@@ -157,10 +157,11 @@ Start small. You can always go deeper. These examples use `/`. In Codex, use `$`
 /performance-code-review Quick review: is GET /orders/{id} OK? Check for N+1 queries too.
 ```
 
-**2. A pull request or a new feature? Ask for Standard.**
+**2. A pull request or a new feature? Ask for Standard.** It reviews only what the branch changed, plus the code that uses it.
 
 ```text
-/performance-code-review Standard review of this branch against main. Separate new problems from old ones.
+/performance-code-review Standard review of this branch against main. Review only what changed.
+Separate new problems from old ones.
 ```
 
 **3. A whole service, before real users arrive? Ask for Full.**
@@ -183,9 +184,13 @@ You also get a list of things that looked wrong and turned out fine, so nobody h
 
 ---
 
-## Step 4: Run it after every agent round
+## Step 4: Check only the code that changed
 
-Your agent writes code fast. It can write slow code fast too. So add a quick check after each round. It looks only at what changed since the last review, at the code that calls it, and at anything they share.
+Your agent writes code fast. It can write slow code fast too. So add a quick check after each round. You don't pay to review the whole app again. It looks at three things only:
+
+- the lines that changed since the last review
+- the code that calls them
+- anything they share, such as the database connections
 
 1. **Let your agent finish** a piece of work.
 2. **Paste this:**
@@ -231,9 +236,9 @@ A good reviewer tells you what they are not sure about. So here it is.
 
 - **It misses things.** An earlier version found about two thirds of the known problems in a Java practice app. This version has not been scored in that way.
 - **It cannot say how many users you can handle.** Reading shows *why* something will slow down, not the exact moment. You need a load test for that.
-- **The after-every-round mode is new.** Its git steps were tried on a small repository, but it has not been used on a long real project yet.
+- **The changed-code check is new.** We tried it for two rounds on one Java practice app. It found all six problems that were planted in a new feature. When told "everything is fixed", it found what was not, and two new problems that the fix had added. It also made mistakes: one report had a wrong line number, one missed three of the pages that a change reached, and the same problem was High in one run and Medium in another. One app is a small test, and it has not been used on a long real project yet.
 - **Default values change between versions.** The numbers in the guides were read in December 2026, and items marked † were not looked up. Check any number before you build a decision on it.
-- **Two runs can give two answers,** and so can two AI models. No outside expert has checked the findings. Read the line it points to before you change it.
+- **Two runs can give two answers,** and so can two AI models.
 
 ### Does it know my language?
 
@@ -259,6 +264,25 @@ There is a guide for each of these 16. "Tested" means that real operations in at
 | Perl | Yes, small apps | |
 
 Yours is not here? The skill works through ten questions about your language first. That path is not tested, so check its answers with extra care.
+
+---
+
+## How many tokens does it use?
+
+Not many. The skill opens a guide only when it needs one, so most of the tokens go to reading *your* code, not to these instructions.
+
+| When | Instructions loaded |
+| --- | --- |
+| Waiting, before you use it | about 200 (only the name and description) |
+| You start it (`SKILL.md`) | about 2,100 |
+| Quick review | about 2,800 to 3,200 |
+| Changed-code check (step 4) | about 4,600 |
+| Standard review | about 4,400 to 8,100 |
+| Full review, one language, every guide opened | about 10,700 |
+
+Each row is the total for that review, not an extra on top of the row above. The numbers were counted in December 2026 with OpenAI's `o200k_base` tokenizer. Your tool may count differently, so treat them as a guide. Your code, the agent's thinking and its answer come on top.
+
+**To spend less:** ask for Quick on one endpoint, use the changed-code check after each round, and save Full for before you go live.
 
 ---
 
