@@ -1,0 +1,15 @@
+interface:
+  display_name: Performance Code Review
+  short_description: Find slow paths by reading code, not by load testing
+  default_prompt: Use $performance-code-review to review this service's code and design
+    API by API, trace shared resource contention, and prioritize fixes with evidence.
+    Propose load tests where they are needed, but do not run them.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
