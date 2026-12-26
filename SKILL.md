@@ -20,6 +20,8 @@ Choose the smallest mode that answers the request. Say which one you used. Move 
 | **Standard** (default) | A pull request, a feature, an incident, a design, up to about 20 operations | All steps below for the operations in scope and their direct neighbours. | Findings, short coverage table, shared resources. |
 | **Full** | "Review this service", production readiness | All steps for every operation, in batches. | Everything in the report format, with a continuation record. |
 
+**In every mode, Quick included, check for N+1 queries:** one query for a list, then one more for each row. Example: `findLatest(50)`, then `findById(order.customerId)` inside the loop, is 51 queries for one page. Also look where no loop is visible, such as a lazy relation read by a template or a serializer, and at remote calls made once per item. Before you report it, check for eager loading, batching or a cache that already prevents it. Say the count as "1 + rows", and suggest one join or one `IN (...)` query.
+
 Honor an explicit scope over this table. For a change, compare base and head and trace changed shared code back to its callers. For an incident, match the symptom window to the deployed version. For a design, work from contracts and stated assumptions.
 
 ## 2. Gather evidence

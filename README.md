@@ -1,86 +1,210 @@
 # performance-code-review
 
-A skill for AI coding agents such as Claude Code and Codex. It reviews backend code and design for speed, resource use, scaling, reliability and cost.
+**Your page is fast with 10 orders. What happens with 10,000?**
 
-**It works by reading, not by running load tests.** It follows each API from the request to the database and back, and asks what work it does, what it holds while it waits, and who else needs the same thing. Where only a measurement can give the answer, it proposes the test. It may run a small check on a throwaway local copy, such as looking at a query plan.
+Slow code rarely looks slow. It passes the tests, it works on your laptop, and then real customers arrive. This skill teaches your coding agent to read your backend code like a patient senior engineer: follow one request from the click to the database and back, and ask "what is this waiting for, and who else is waiting too?"
 
-## What you get
+You get a short list of problems, most important first. Each one shows the line, the reason, a fix, and a way to check that the fix worked.
 
-- Findings in priority order, each with the file and line, the reason, a fix and a way to check it.
-- A clear label on each claim: **confirmed issue**, **potential risk** or **requires investigation**.
-- A list of suspicions that were checked and dropped.
+> **One thing to know first:** it finds problems by *reading*. It does not run load tests. When only a measurement can give the answer, it says so and tells you which test to run.
 
-It has four modes:
+**Your route:** [try it](#step-1-try-it-in-2-minutes) → [meet the N+1 problem](#step-2-meet-the-n1-problem) → [review your own code](#step-3-review-your-own-code) → [run it after every agent round](#step-4-run-it-after-every-agent-round) → [know its limits](#step-5-know-what-it-cannot-do)
 
-| Mode | Use it for |
-| --- | --- |
-| Quick | One endpoint, one query or a small change |
-| Iteration | After each round of your coding agent's work |
-| Standard | A pull request, a feature, an incident or a design |
-| Full | A whole service, before production |
+---
 
-## Install
+## Step 1: Try it in 2 minutes
 
-Copy this whole folder into your project's skills folder. Keep the folder name `performance-code-review`.
+Pick your tool. Run the commands from the main folder of your project.
 
-| Tool | One project | All your projects |
-| --- | --- | --- |
-| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
-| Codex | `.agents/skills/` | `~/.agents/skills/` |
+### Claude Code
 
-For example, for Claude Code, from the root of your project:
+1. Download the skill into your project:
 
-```bash
-mkdir -p .claude/skills
-cp -r /path/to/performance-code-review .claude/skills/
-```
+   ```bash
+   git clone --depth 1 https://github.com/margik-learning/performance-code-review .claude/skills/performance-code-review
+   ```
 
-`SKILL.md` must end up at `.claude/skills/performance-code-review/SKILL.md`. If you cloned this repository, delete the `.git` folder inside the copy before you commit it to your project.
+2. Remove its git history, so that it becomes a normal folder in your project:
 
-## Use
+   ```bash
+   rm -rf .claude/skills/performance-code-review/.git
+   ```
 
-Start the skill by name, then say what to review.
+3. Open Claude Code, type `/performance-code-review`, and add your question.
 
-| Tool | How to start it |
-| --- | --- |
-| Claude Code | Type `/performance-code-review` and then your request |
-| Codex | Write `$performance-code-review` and then your request |
-| Other agents that support skills | Copy the folder to that tool's skills folder and ask for "performance-code-review" by name |
-| Agents without skills | Write "Read `<folder>/SKILL.md` and follow it", and then your request |
+### Cursor (now called Grok Build)
 
-The examples below use Claude Code. In another tool, change only the first word.
+Cursor was renamed Grok Build in late 2026. The folder is still called `.cursor`, so these steps are for the desktop app under either name.
 
-**Quick**, for one endpoint or query:
+1. Download the skill into your project:
+
+   ```bash
+   git clone --depth 1 https://github.com/margik-learning/performance-code-review .cursor/skills/performance-code-review
+   ```
+
+2. Remove its git history:
+
+   ```bash
+   rm -rf .cursor/skills/performance-code-review/.git
+   ```
+
+3. Check that it arrived: open **Customize** in the sidebar, then **Skills**.
+4. In the Agent chat, type `/`, pick `performance-code-review`, and add your question.
+
+Do you use Grok Build in the terminal instead? Use `.grok/skills/` in place of `.cursor/skills/`.
+
+### Codex
+
+1. Download the skill into your project:
+
+   ```bash
+   git clone --depth 1 https://github.com/margik-learning/performance-code-review .agents/skills/performance-code-review
+   ```
+
+2. Remove its git history:
+
+   ```bash
+   rm -rf .agents/skills/performance-code-review/.git
+   ```
+
+3. Open Codex, write `$performance-code-review`, and add your question.
+
+### Another tool
+
+1. Copy this folder into the place where your tool looks for skills. Its documentation will tell you where.
+2. No skills in your tool? Put the folder anywhere in your project and write: "Read `performance-code-review/SKILL.md` and follow it."
+
+<details>
+<summary>On Windows, or want it in all your projects?</summary>
+
+- **Windows:** the `git clone` line is the same. For step 2 in PowerShell, use `Remove-Item -Recurse -Force` and then the same path.
+- **All your projects:** put the folder in the same place inside your home folder, for example `~/.claude/skills/`, `~/.cursor/skills/` or `~/.agents/skills/`.
+- **Keep the folder name** `performance-code-review`. Some tools need it to match the skill's name.
+
+</details>
+
+### Your first question
+
+You don't need an app for this one. Paste it into your agent. In Codex, change the `/` to `$`.
 
 ```text
-/performance-code-review Quick review: is GET /orders/{id} OK?
+/performance-code-review Quick review: is this OK?
+
+List<Order> orders = orderRepository.findLatest(50);
+for (Order order : orders) {
+    Customer customer = customerRepository.findById(order.getCustomerId());
+    page.add(order.getId(), customer.getName());
+}
 ```
 
-**Standard**, for a pull request or a feature:
+Before you read the answer, make your own guess: **how many times does this code ask the database for something?**
+
+<details>
+<summary>Show the answer</summary>
+
+**51 times.** Once for the list of orders, and then once more for each of the 50 orders. (A cache could make it fewer, and a good review will say so.)
+
+You have just met the most famous performance bug in backend code. Let's give it a name.
+
+</details>
+
+---
+
+## Step 2: Meet the N+1 problem
+
+You need 50 eggs. You drive to the shop, buy **one** egg, and drive home. Then you do it again. 50 times.
+
+The shop is not slow. The *driving* is. That is an **N+1 query**: one query to get a list of N things, and then N more queries to get a detail for each one.
+
+```mermaid
+flowchart LR
+  A[Open the orders page] --> B[1 query: get 50 orders]
+  B --> C[50 queries: one customer each]
+  C --> D[51 trips to the database]
+```
+
+**Why nobody notices:** with 3 orders on your laptop, 4 queries feel instant. With 50 orders, many users and a database on another machine, all those trips add up.
+
+**The fix:** bring all the eggs home in one trip.
+
+```sql
+SELECT o.id, c.name
+FROM orders o
+JOIN customers c ON c.id = o.customer_id
+ORDER BY o.created_at DESC
+LIMIT 50;
+```
+
+One trip instead of 51. It also hides in places with no visible loop, because many database libraries quietly run a query when you touch `order.customer`. The skill looks for both kinds, and for the same mistake with calls to other services.
+
+N+1 is only one of the things it checks. It also looks for:
+
+- lists with no limit, and searches with no index
+- database connections that are held too long or never given back
+- calls to other services with no time limit, and retries that make a bad day worse
+- caches and queues that only grow
+- two users changing the same thing at the same moment
+
+---
+
+## Step 3: Review your own code
+
+Start small. You can always go deeper. These examples use `/`. In Codex, use `$`.
+
+**1. One endpoint or one query? Ask for Quick.**
+
+```text
+/performance-code-review Quick review: is GET /orders/{id} OK? Check for N+1 queries too.
+```
+
+**2. A pull request or a new feature? Ask for Standard.**
 
 ```text
 /performance-code-review Standard review of this branch against main. Separate new problems from old ones.
 ```
 
-**Full**, for a whole service:
+**3. A whole service, before real users arrive? Ask for Full.**
 
 ```text
 /performance-code-review Full review of this service before we go live. We expect about 50 requests a second.
 ```
 
-If you know your traffic and data size, add them. The answers become more exact.
+**Tip:** tell it your numbers if you know them, such as users, requests a second and rows in the big tables. "It depends" then turns into a real answer.
 
-### After each agent iteration
+**How to read the result.** Every claim has one of three labels:
 
-Yes, you can run it every time your coding agent finishes a piece of work. It then looks only at what changed since the last review, at the code that calls it, and at the resources they share. Paste this:
+| Label | In plain words |
+| --- | --- |
+| **Confirmed issue** | "It is right here in the code." |
+| **Potential risk** | "This will hurt *if* these things happen." |
+| **Requires investigation** | "I can't tell by reading. Measure this." |
 
-```text
-/performance-code-review Iteration review. Check only what changed since the last review.
-Keep the record in performance-review.md. Tell me what is new, fixed and still open,
-and end with STOP, CONTINUE or ASK A PERSON. Do not change any code.
-```
+You also get a list of things that looked wrong and turned out fine, so nobody has to check them again.
 
-A round looks like this (invented example):
+---
+
+## Step 4: Run it after every agent round
+
+Your agent writes code fast. It can write slow code fast too. So add a quick check after each round. It looks only at what changed since the last review, at the code that calls it, and at anything they share.
+
+1. **Let your agent finish** a piece of work.
+2. **Paste this:**
+
+   ```text
+   /performance-code-review Iteration review. Check only what changed since the last review.
+   Keep the record in performance-review.md. Tell me what is new, fixed and still open,
+   and end with STOP, CONTINUE or ASK A PERSON. Do not change any code.
+   ```
+
+3. **Do what the last word says:**
+
+   | It says | You do |
+   | --- | --- |
+   | **CONTINUE** | Give the named problems to your agent, then go back to step 1. |
+   | **STOP** | Move on. Nothing important from this work is left to fix. |
+   | **ASK A PERSON** | Take a look yourself. The agent is going in circles, or the choice is yours. |
+
+Here is what a round looks like (the example is invented):
 
 ```text
 Round 2 · 2 files, 1 operation and 1 caller · since 4be19c2
@@ -89,11 +213,7 @@ Fixed:      F1, F2
 Verdict:    STOP · no High or Medium issue is open. F3 can wait.
 ```
 
-- **CONTINUE:** give the named findings back to your agent, then paste the prompt again.
-- **STOP:** nothing important from this work is left to fix.
-- **ASK A PERSON:** the agent is going round in circles, or the choice is yours to make.
-
-To make it a habit, add this line to your project's `CLAUDE.md` or `AGENTS.md`:
+**Want it to happen by itself?** Add this to `AGENTS.md`, or to `CLAUDE.md` for Claude Code:
 
 ```text
 After you change backend code, run an Iteration review with the performance-code-review skill
@@ -101,19 +221,23 @@ and keep its record in performance-review.md. Fix what it names, and stop when i
 STOP or ASK A PERSON.
 ```
 
-The record file lets a new session continue where the last one ended. Commit it to share it with your team, or add it to `.gitignore`. See [both rounds of the example](references/iteration-review.md#example-of-two-rounds).
+The record file is the skill's memory, so tomorrow's session knows what today's session found. Commit it to share it with your team, or add it to `.gitignore`. Curious how both rounds went? [See the full example](references/iteration-review.md#example-of-two-rounds).
 
-### The route script
+---
 
-The route script needs Python 3 and nothing else. You can run it by itself; it only reads files:
+## Step 5: Know what it cannot do
 
-```bash
-python3 -I scripts/list_routes.py <source folder>
-```
+A good reviewer tells you what they are not sure about. So here it is.
 
-## Languages
+- **It misses things.** An earlier version found about two thirds of the known problems in a Java practice app. This version has not been scored in that way.
+- **It cannot say how many users you can handle.** Reading shows *why* something will slow down, not the exact moment. You need a load test for that.
+- **The after-every-round mode is new.** Its git steps were tried on a small repository, but it has not been used on a long real project yet.
+- **Default values change between versions.** The numbers in the guides were read in December 2026, and items marked † were not looked up. Check any number before you build a decision on it.
+- **Two runs can give two answers,** and so can two AI models. No outside expert has checked the findings. Read the line it points to before you change it.
 
-There is a guide for each of these 16 languages. "Tested" means two things: operations in at least one open-source or practice app were reviewed while the guide was written, and the route script was run on a code base that it had not seen before. **The apps were read, not put under load.**
+### Does it know my language?
+
+There is a guide for each of these 16. "Tested" means that real operations in at least one open-source or practice app were reviewed while the guide was written, and that the route script was run on code it had not seen before. **The apps were read, not put under load.**
 
 | Language | Tested | Not tested |
 | --- | --- | --- |
@@ -134,27 +258,28 @@ There is a guide for each of these 16 languages. "Tested" means two things: oper
 | Dart | Yes, very small samples | |
 | Perl | Yes, small apps | |
 
-For any other language, including Groovy, the skill uses a general list of ten questions. That path is not tested.
+Yours is not here? The skill works through ten questions about your language first. That path is not tested, so check its answers with extra care.
 
-## Known limits
+---
 
-- **It misses things.** An earlier version found about two thirds of the known problems in a Java practice app. This version has not been scored in that way.
-- **It cannot tell you how much traffic you can handle.** Reading shows why something will slow down, not the exact point where it does. Use a load test for that.
-- **The route script gives a starting list.** On 16 unseen code bases, its first run missed almost every route in two of them. Those cases were fixed, but an unfamiliar framework can still give a short or empty list. Compare it with a second search.
-- **Default values change between versions.** The numbers in the guides were read in December 2026. Items marked † were not looked up. Confirm any number that a decision depends on.
-- **The iteration mode is new.** Its git steps were tried on a small repository. It has not been used on a long real project yet.
-- **Results differ between runs and between AI models.** Check a finding before you act on it. No outside expert has checked the skill's findings.
+## Look inside
 
-## What is inside
-
-| Path | What it is |
+| Open this | To find |
 | --- | --- |
-| `SKILL.md` | The review method |
-| `references/` | Checklists, report format and a worked example with invented data |
-| `references/stacks/` | One guide per language, and `other.md` for the rest |
-| `scripts/list_routes.py` | Lists likely HTTP routes in a source folder |
-| `agents/openai.yaml` | Name, description and icon for Codex |
+| [`SKILL.md`](SKILL.md) | The method, step by step |
+| [`references/question-pass.md`](references/question-pass.md) | The 26 questions it asks about every operation. Useful for humans too. |
+| [`references/worked-example.md`](references/worked-example.md) | A sample review, with invented data |
+| [`references/stacks/`](references/stacks/) | One guide per language |
+| [`scripts/list_routes.py`](scripts/list_routes.py) | A small Python 3 script that lists the routes in your code |
+
+You can run the script by itself. It only reads files:
+
+```bash
+python3 -I scripts/list_routes.py <source folder>
+```
+
+Treat its list as a start. On 16 code bases that it had not seen, the first run missed almost every route in two of them. Those two were fixed, but your framework may surprise it as well.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. Use it, change it, share it. See [LICENSE](LICENSE).

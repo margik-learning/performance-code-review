@@ -10,7 +10,7 @@ Ask all of these for every operation. "Not applicable" is a fine answer. Skippin
 
 **Work that grows**
 
-5. Does the number of queries or calls grow with the rows? Does the page have a hard limit?
+5. Does the number of queries or calls grow with the rows (N+1: one query for the list, then one per row)? Does the page have a hard limit?
 6. Does each filter and sort have a matching index? Try a rare value and a missing value, not only a common one: `ORDER BY id LIMIT 20` can walk the whole table to find a rare match.
 7. Does it fetch more than it uses: whole objects to add numbers, every column for a list, every row in memory, large uncompressed answers?
 8. Is there a list search, a string join, a pattern compile or a full re-serialisation inside a loop? Is text built for a log level that is off?
