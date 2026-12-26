@@ -8,13 +8,13 @@ The app, file names and numbers below are invented to show the format. They are 
 >
 > **Not yet. One large picture can stop a whole copy of the service.** (Quick review, source and one small local test.)
 >
-> **F1 · High · Confirmed issue · The whole upload is read into memory with no size limit.** `AvatarController.java:52` calls `readAllBytes()`, and no upload limit is set in the configuration. Memory used grows with the file size, times the number of uploads at once. *Executed:* on a local copy with a 256 MB heap, one generated 300 MB file ended in an out-of-memory error. **Fix:** set a maximum size and stream the file to storage. **Check:** repeat the upload; it must be refused with 413 while other pages still answer.
+> **F1 · High · A1 · Confirmed issue · The whole upload is read into memory with no size limit.** `AvatarController.java:52` calls `readAllBytes()`, and no upload limit is set in the configuration. Memory used grows with the file size, times the number of uploads at once. *Executed:* on a local copy with a 256 MB heap, one generated 300 MB file ended in an out-of-memory error. **Fix:** set a maximum size and stream the file to storage. **Check:** repeat the upload; it must be refused with 413 while other pages still answer.
 >
 > Not checked: whether a proxy in front of the service already limits uploads. If it does, the priority drops to Low.
 
 ## Standard mode, one finding with two classes
 
-> **F2 · Medium · Search asks the price service once per result**
+> **F2 · Medium · B1 · Search asks the price service once per result**
 > - **Confirmed issue:** `SearchService.java:88-93` calls the price service inside the result loop. A page of 50 results makes 50 calls, one after another.
 > - **Potential risk:** search becomes slow when the price service is slower than usual. This depends on its response time, which was not supplied.
 > - **Scale:** added wait = results × time per call. At an assumed 10 ms per call, 50 results add about 0.5 s.

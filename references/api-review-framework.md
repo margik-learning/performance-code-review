@@ -1,6 +1,6 @@
 # Trace an operation
 
-Start a full review with `python3 -I scripts/list_routes.py <source folder>`. It finds common literal route declarations by text search. It does not see routes built at run time, router prefixes set in another file, RPC, GraphQL, queues or schedules, so search for those separately. One line can stand for many routes (a loop, a `resources` call, a GraphQL endpoint). Compare the script's total with one separate search for the framework's route word. If they differ much, trust neither until you know why. Then trace, and run the [question pass](question-pass.md).
+The ledger starts from `scripts/list_routes.py`, which you can also run alone. It finds common literal route declarations by text search. It does not see routes built at run time, router prefixes set in another file, RPC, GraphQL, queues or schedules, so search for those separately. One line can stand for many routes (a loop, a `resources` call, a GraphQL endpoint). Compare the script's total with one separate search for the framework's route word. If they differ much, trust neither until you know why. Then trace, and run the [question pass](question-pass.md).
 
 ## Establish the contract
 

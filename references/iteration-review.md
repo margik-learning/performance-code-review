@@ -29,7 +29,7 @@ Leave out the record itself, and every file whose `git hash-object` value matche
 - *No git:* ask for the changed files or use the list of edits in the conversation.
 - *Only text, styling or tests changed:* say "No performance-relevant change", update the record and stop.
 
-**2. Review it.**
+**2. Review it.** Make a ledger of the change first, so that no changed route or file is forgotten: `python3 -I scripts/ledger.py new . <ledger file> --changed <commit>`. Give each row a verdict, and end the round with `ledger.py check` and the same `--changed`. Rows for problems in lines that the change did not touch are "existing". No second pass here.
 
 - Changed operations: run the [question pass](question-pass.md) on each.
 - Callers of changed shared code: search the whole source tree for every caller, then check only what the change alters for them. Do not review them again from the start. Report them on one line together, not one by one.

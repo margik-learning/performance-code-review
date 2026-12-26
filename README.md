@@ -6,7 +6,7 @@ Slow code rarely looks slow. It passes the tests, it works on your laptop, and t
 
 You get a short list of problems, most important first. Each one shows the line, the reason, a fix, and a way to check that the fix worked.
 
-> **One thing to know first:** it finds problems by *reading*. It does not run load tests. When only a measurement can give the answer, it says so and tells you which test to run.
+> **One thing to know first:** it finds problems by *reading*. It does not run load tests, though it can do small checks on a local copy if you ask. When only a measurement can give the answer, it says so and tells you which test to run.
 
 **Your route:** [try it](#step-1-try-it-in-2-minutes) → [meet the N+1 problem](#step-2-meet-the-n1-problem) → [review your own code](#step-3-review-your-own-code) → [check only what changed](#step-4-check-only-the-code-that-changed) → [know its limits](#step-5-know-what-it-cannot-do)
 
@@ -172,6 +172,17 @@ Separate new problems from old ones.
 
 **Tip:** tell it your numbers if you know them, such as users, requests a second and rows in the big tables. "It depends" then turns into a real answer.
 
+**4. Something important? Ask for a second pass, with fresh eyes.** Start a new session, so that the second reviewer is not charmed by the first report.
+
+```text
+/performance-code-review Second pass. Read references/second-pass.md, and use the ledger in review-ledger.tsv.
+Find only what the first review missed.
+```
+
+For this, tell the first review to keep its ledger in `review-ledger.tsv`. The ledger is a simple list of every route, file and suspicious place, with a verdict for each. A script fails the review if one has no answer.
+
+**5. Can you run the app on your laptop? Let it prove its point.** Ask: "The app can run locally with test data. Do the small runtime checks too." It can count queries, or press one page and watch whether another one suffers. On our practice app, with a pool of only 2 connections, 20 people on one page that kept its database connection while waiting made an unrelated page go from 7 ms to 2 seconds. With the fix, it stayed at 6 ms.
+
 **How to read the result.** Every claim has one of three labels:
 
 | Label | In plain words |
@@ -234,9 +245,19 @@ The record file is the skill's memory, so tomorrow's session knows what today's 
 
 A good reviewer tells you what they are not sure about. So here it is.
 
-- **It misses things.** An earlier version found about two thirds of the known problems in a Java practice app. This version has not been scored in that way.
-- **It cannot say how many users you can handle.** Reading shows *why* something will slow down, not the exact moment. You need a load test for that.
-- **The changed-code check is new.** We tried it for two rounds on one Java practice app. It found all six problems that were planted in a new feature. When told "everything is fixed", it found what was not, and two new problems that the fix had added. It also made mistakes: one report had a wrong line number, one missed three of the pages that a change reached, and the same problem was High in one run and Medium in another. One app is a small test, and it has not been used on a long real project yet.
+- **It misses things, and no review by reading can be fool-proof.** Here is what we measured in December 2026. We gave two apps with planted problems to separate AI reviewers, hid the comments that gave the answers away, and had other AI reviewers mark the results.
+
+  | Test | Result |
+  | --- | --- |
+  | Java practice app, 87 planted problems | **85 found, 2 half found.** The first version of this skill found 60, with a different reviewer. The version just before this one also found 85, so this app is now too easy to show a difference. |
+  | New TypeScript app that the skill had never seen, 40 planted problems | **40 of 40**, in two reviews out of two. The version before it did the same. |
+  | The same TypeScript app, 75 more real problems that nobody planted | **One review found 40 or 44. With a second pass, 57 or 58.** For the 35 that matter most: 27 or 28, then 31 or 33. |
+  | False alarms | 172 findings checked in the source: none was plain wrong, 6 were exaggerated or had a wrong detail. |
+
+  The third line is the honest picture: planted problems are easier than real ones, and **about one real problem in four was still missed after two passes**. The true share is higher, because we can only count what some reviewer found. The apps were small, the planted problems were written with AI help, and nobody has scored it on a big real service yet. A few parts were improved after these tests and were tried on one more small app, but not scored again.
+- **The scripts are a safety net, not a brain.** They make sure that every route and file gets an answer. They point at common shapes, such as a query in a loop. They did not see most of the worst problems, and the score did not rise because of them. **The second pass is what found more**, so do not skip it when it matters.
+- **Some problems are not in the code.** How many users you can handle, a query plan that turns bad after a year of data, a slow network, settings in your cloud account: reading shows *why* something may slow down, not when. Use the [small checks](references/runtime-checks.md) on a local copy, and a real load test before a big launch.
+- **The changed-code check is new.** We tried it for two rounds on one Java practice app. It found all six problems that were planted in a new feature. When told "everything is fixed", it found what was not, and two new problems that the fix had added. It also made mistakes: one report had a wrong line number, one missed three of the pages that a change reached, and the same problem was High in one run and Medium in another. There is now a table for priorities, but in our last test two runs still disagreed on 3 of 40. One app is a small test, and it has not been used on a long real project yet.
 - **Default values change between versions.** The numbers in the guides were read in December 2026, and items marked † were not looked up. Check any number before you build a decision on it.
 - **Two runs can give two answers,** and so can two AI models.
 
@@ -274,13 +295,13 @@ Not many. The skill opens a guide only when it needs one, so most of the tokens 
 | When | Instructions loaded |
 | --- | --- |
 | Waiting, before you use it | about 200 (only the name and description) |
-| You start it (`SKILL.md`) | about 2,100 |
-| Quick review | about 2,800 to 3,200 |
-| Changed-code check (step 4) | about 4,600 |
-| Standard review | about 4,400 to 8,100 |
-| Full review, one language, every guide opened | about 10,700 |
+| You start it (`SKILL.md`) | about 2,700 |
+| Quick review | about 3,700 to 4,400 |
+| Changed-code check (step 4) | about 5,800 |
+| Standard review | about 5,200 to 9,500 |
+| Full review, one language, every guide opened | about 12,800 |
 
-Each row is the total for that review, not an extra on top of the row above. The numbers were counted in December 2026 with OpenAI's `o200k_base` tokenizer. Your tool may count differently, so treat them as a guide. Your code, the agent's thinking and its answer come on top.
+Each row is the total for that review, not an extra on top of the row above. The numbers were counted in December 2026 with OpenAI's `o200k_base` tokenizer. Your tool may count differently, so treat them as a guide. Your code, the agent's thinking and its answer come on top, and they are much bigger. A full review of our 3,600-line test app used about 175,000 tokens in all, and the second pass about 140,000 more.
 
 **To spend less:** ask for Quick on one endpoint, use the changed-code check after each round, and save Full for before you go live.
 
@@ -291,18 +312,25 @@ Each row is the total for that review, not an extra on top of the row above. The
 | Open this | To find |
 | --- | --- |
 | [`SKILL.md`](SKILL.md) | The method, step by step |
-| [`references/question-pass.md`](references/question-pass.md) | The 26 questions it asks about every operation. Useful for humans too. |
+| [`references/question-pass.md`](references/question-pass.md) | The 26 questions it asks about every operation, and 7 about the whole service. Useful for humans too. |
+| [`references/second-pass.md`](references/second-pass.md) | What the second reviewer looks for |
+| [`references/severity.md`](references/severity.md) | How High, Medium and Low are decided |
+| [`references/runtime-checks.md`](references/runtime-checks.md) | Small checks on a running local copy |
 | [`references/worked-example.md`](references/worked-example.md) | A sample review, with invented data |
 | [`references/stacks/`](references/stacks/) | One guide per language |
-| [`scripts/list_routes.py`](scripts/list_routes.py) | A small Python 3 script that lists the routes in your code |
+| [`scripts/list_routes.py`](scripts/list_routes.py) | Lists the routes in your code |
+| [`scripts/scan_candidates.py`](scripts/scan_candidates.py) | Lists places with a suspicious shape, such as a query in a loop |
+| [`scripts/ledger.py`](scripts/ledger.py) | Keeps the list of verdicts, and fails if one is missing |
+| [`scripts/burst.py`](scripts/burst.py) | Sends a short burst of requests to an app on your own computer, and to nothing else |
 
-You can run the script by itself. It only reads files:
+The scripts need Python 3 and nothing else. The first two only read files, and you can run them by themselves:
 
 ```bash
 python3 -I scripts/list_routes.py <source folder>
+python3 -I scripts/scan_candidates.py <source folder>
 ```
 
-Treat its list as a start. On 16 code bases that it had not seen, the first run missed almost every route in two of them. Those two were fixed, but your framework may surprise it as well.
+Treat each list as a start. On 16 code bases that it had not seen, the first run of the route script missed almost every route in two of them. Those two were fixed, but your framework may surprise it as well.
 
 ## License
 

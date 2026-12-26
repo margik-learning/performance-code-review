@@ -6,7 +6,9 @@ Use these fields selectively. Lead with the most consequential substantiated fin
 
 ## Findings in priority order
 
-**F1 · [priority] · [evidence class] · [operation and consequence]**
+Number findings as you find them and print them in priority order. The numbers may then be out of order, and that is fine. With more than about 15 findings, write the full form below for High ones only. For the rest use one paragraph: what happens, every place, the fix. Problems of another kind go in one short list without a priority. Missing features go at the end. A leak of private data or an open door goes at the very top, even though this is not a security review.
+
+**F1 · [priority and code, such as High · A2] · [evidence class] · [operation and consequence]**
 
 When a finding holds a confirmed mechanism and a conditional effect, leave the class out of the heading and label each claim in the text.
 
@@ -18,7 +20,9 @@ When a finding holds a confirmed mechanism and a conditional effect, leave the c
 
 ## Coverage
 
-State scope, revision, available sources and runtime evidence. Give counts of reviewed, partial and unreviewed operations with exclusions and discovery gaps. Use stable operation keys. Record each scoped API even when it has no finding. For many routes use a compact appendix or grouped aliases with explicit keys.
+State scope, revision, available sources and runtime evidence. Give counts of reviewed, partial and unreviewed operations with exclusions and discovery gaps. Use stable operation keys. Record each scoped API even when it has no finding. Run `ledger.py check` on the finished report, paste its last line here, and run it once more. For many routes use a compact appendix or grouped aliases with explicit keys.
+
+For a full review, `python3 -I scripts/ledger.py table <ledger file>` prints the table from your verdicts. Add shared resources in the section below, not in this table. By hand, use these columns:
 
 | Operation | Coverage | Path, dominant work and limit | Shared resources | Finding IDs or remaining gap |
 | --- | --- | --- | --- | --- |
